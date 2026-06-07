@@ -989,6 +989,37 @@ class Arguments(ArgABC):
 
         # 1. Resolve TrainingArguments subclass based on trainer_type
         train_dict = args_dict.get('train', {})
+        if not isinstance(train_dict, dict):
+            train_dict = {}
+
+        # Engine alias compatibility (VeRL-Omni style):
+        # allow top-level `model_engine: dp_diffusion|veomni_diffusion` and map
+        # it into Flow-Factory's `train.model_engine: diffusers|veomni`.
+        #
+        # Priority:
+        #   1) explicit `train.model_engine`
+        #   2) top-level `model_engine` (compat alias)
+        #   3) TrainingArguments default (`diffusers`)
+        top_level_engine = args_dict.get('model_engine')
+        if isinstance(top_level_engine, str) and 'model_engine' not in train_dict:
+            engine_alias_map = {
+                'dp_diffusion': 'diffusers',
+                'diffusers': 'diffusers',
+                'veomni_diffusion': 'veomni',
+                'veomni': 'veomni',
+            }
+            mapped_engine = engine_alias_map.get(top_level_engine)
+            if mapped_engine is None:
+                valid = sorted(engine_alias_map.keys())
+                raise ValueError(
+                    f"Invalid model_engine={top_level_engine!r}. "
+                    f"Expected one of {valid}."
+                )
+
+            # Copy so we do not mutate the caller input dictionary.
+            train_dict = dict(train_dict)
+            train_dict['model_engine'] = mapped_engine
+
         trainer_type = train_dict.get('trainer_type', 'grpo')
         training_args_cls = get_training_args_class(trainer_type)
 
@@ -1013,7 +1044,10 @@ class Arguments(ArgABC):
         for k, v in args_dict.items():
             if k in nested_map:
                 arg_name, arg_cls = nested_map[k]
-                init_kwargs[arg_name] = arg_cls.from_dict(v)
+                if k == 'train' and isinstance(train_dict, dict):
+                    init_kwargs[arg_name] = arg_cls.from_dict(train_dict)
+                else:
+                    init_kwargs[arg_name] = arg_cls.from_dict(v)
 
             elif k in valid_field_names:
                 init_kwargs[k] = v

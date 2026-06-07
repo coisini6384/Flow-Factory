@@ -104,6 +104,19 @@ class EvaluationArguments(ArgABC):
 class TrainingArguments(ArgABC):
     r"""Base training arguments shared across all algorithms."""
 
+    # --- Model engine ---
+    model_engine: Literal["diffusers", "veomni"] = field(
+        default="diffusers",
+        metadata={
+            "help": (
+                "Training engine backend selector. "
+                "Options: 'diffusers' (default), 'veomni'. "
+                "This field currently controls config compatibility only; "
+                "runtime backend switching must be implemented by model/trainer loaders."
+            )
+        },
+    )
+
     # --- Trainer type ---
     trainer_type: str = field(
         default="grpo",
@@ -252,6 +265,15 @@ class TrainingArguments(ArgABC):
     )
 
     def __post_init__(self):
+        # Keep strict explicit validation even with Literal typing, because
+        # YAML parsing can still inject arbitrary strings.
+        valid_engines = {"diffusers", "veomni"}
+        if self.model_engine not in valid_engines:
+            raise ValueError(
+                f"Invalid train.model_engine={self.model_engine!r}. "
+                f"Expected one of {sorted(valid_engines)}."
+            )
+
         # --- Resolution standardization ---
         if not self.resolution:
             logger.warning("`resolution` is not set, using default (512, 512).")
