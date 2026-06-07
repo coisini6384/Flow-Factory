@@ -41,6 +41,8 @@ _MODEL_ADAPTER_REGISTRY: Dict[str, str] = {
     'bagel': 'flow_factory.models.bagel.bagel.BagelAdapter',
     'ltx2_t2av': 'flow_factory.models.ltx2.ltx2_t2av.LTX2_T2AV_Adapter',
     'ltx2_i2av': 'flow_factory.models.ltx2.ltx2_i2av.LTX2_I2AV_Adapter',
+    # Engine-specific aliases
+    'veomni::qwen-image': 'flow_factory.models.qwen_image.veomni_qwen_image.VeOmniQwenImageAdapter',
 }
 
 def get_model_adapter_class(identifier: str) -> Type:

@@ -26,6 +26,24 @@ from ..utils.logger_utils import setup_logger
 
 logger = setup_logger(__name__)
 
+
+def _resolve_engine_model_type(config: Arguments) -> str:
+    """Resolve model adapter key with engine-aware dispatch.
+
+    Engine compatibility policy:
+    - `train.model_engine=diffusers`: keep the original `model.model_type`.
+    - `train.model_engine=veomni`: dispatch to `veomni::{model_type}`.
+
+    This mirrors VeRL-Omni's model-engine indirection while keeping Flow-Factory
+    registry-based adapter loading unchanged.
+    """
+    model_type = config.model_args.model_type
+    model_engine = getattr(config.training_args, "model_engine", "diffusers")
+
+    if model_engine == "veomni":
+        return f"veomni::{model_type}"
+    return model_type
+
 def load_model(config: Arguments, accelerator : Accelerator) -> BaseAdapter:
     """
     Factory function to instantiate the correct model adapter based on configuration.
@@ -52,7 +70,7 @@ def load_model(config: Arguments, accelerator : Accelerator) -> BaseAdapter:
         adapter = load_model(config)
     """
 
-    model_type = config.model_args.model_type
+    model_type = _resolve_engine_model_type(config)
     
     logger.info(f"Loading model architecture: {model_type}...")
     
@@ -73,4 +91,3 @@ def load_model(config: Arguments, accelerator : Accelerator) -> BaseAdapter:
             f"Available models: {registered_models}"
         )
         raise
-

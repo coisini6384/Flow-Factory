@@ -19,6 +19,29 @@
 
 ## Overview
 
+### Engine Switching (Diffusers / VeOmni)
+
+Flow-Factory now supports a training-engine selector in config:
+
+```yaml
+train:
+  model_engine: "diffusers"  # Options: diffusers, veomni
+```
+
+Compatibility with VeRL-Omni style top-level alias is also provided:
+
+```yaml
+model_engine: veomni_diffusion  # Alias -> train.model_engine=veomni
+```
+
+Current dispatch behavior:
+
+- `train.model_engine=diffusers`: use the normal model adapter key from `model.model_type`.
+- `train.model_engine=veomni`: dispatch to `veomni::{model.model_type}` adapter key.
+
+At this stage, engine switching is fully wired at the config and loader levels.
+Runtime backend implementation is adapter-specific.
+
 Flow-Factory uses a **model adapter** pattern that wraps [diffusers](https://github.com/huggingface/diffusers) pipelines into a unified interface for RL training. Each adapter maps a diffusers pipeline to a consistent API that the training loop can call without knowing model-specific details.
 
 The relationship is straightforward:

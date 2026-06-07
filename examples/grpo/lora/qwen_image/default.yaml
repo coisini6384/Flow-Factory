@@ -43,6 +43,7 @@ log:
 # Training Configuration
 train:
   # Trainer settings
+  model_engine: "diffusers"  # Engine backend: diffusers, veomni
   trainer_type: 'grpo' # Options: 'grpo', 'nft', 'awm'
   advantage_aggregation: 'gdpo' # Options: 'sum', 'gdpo'
   # Clipping
